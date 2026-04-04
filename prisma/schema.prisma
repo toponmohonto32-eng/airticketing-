@@ -1,0 +1,106 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String    @id @default(cuid())
+  email     String    @unique
+  name      String?
+  phone     String?
+  avatar    String?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  bookings  Booking[]
+}
+
+model Airport {
+  id          String   @id @default(cuid())
+  code        String   @unique
+  name        String
+  city        String
+  country     String
+  latitude    Float
+  longitude   Float
+  timezone    String
+  terminals   Int      @default(1)
+  imageUrl    String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  departures  Flight[] @relation("DepartureAirport")
+  arrivals    Flight[] @relation("ArrivalAirport")
+}
+
+model Airline {
+  id          String   @id @default(cuid())
+  code        String   @unique
+  name        String
+  logoUrl     String?
+  country     String
+  rating      Float    @default(4.0)
+  isPopular   Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  flights     Flight[]
+}
+
+model Flight {
+  id              String   @id @default(cuid())
+  flightNumber    String
+  airlineId       String
+  airline         Airline  @relation(fields: [airlineId], references: [id])
+  departureAirportId  String
+  departureAirport    Airport @relation("DepartureAirport", fields: [departureAirportId], references: [id])
+  arrivalAirportId    String
+  arrivalAirport      Airport @relation("ArrivalAirport", fields: [arrivalAirportId], references: [id])
+  departureTime       DateTime
+  arrivalTime         DateTime
+  duration            Int      // in minutes
+  price               Float
+  currency            String   @default("USD")
+  availableSeats      Int
+  totalSeats          Int
+  aircraftType        String?
+  classType           String   @default("economy") // economy, business, first
+  status              String   @default("scheduled") // scheduled, delayed, cancelled, departed, landed
+  amenities           String?  // JSON string of amenities
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+  bookings            Booking[]
+}
+
+model Booking {
+  id              String   @id @default(cuid())
+  userId          String
+  user            User     @relation(fields: [userId], references: [id])
+  flightId        String
+  flight          Flight   @relation(fields: [flightId], references: [id])
+  bookingReference String  @unique
+  passengerName   String
+  passengerEmail  String
+  passengerPhone  String?
+  seatNumber      String?
+  classType       String   @default("economy")
+  totalPrice      Float
+  currency        String   @default("USD")
+  status          String   @default("confirmed") // confirmed, cancelled, completed
+  paymentStatus   String   @default("pending") // pending, paid, refunded
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
+
+model PopularRoute {
+  id              String   @id @default(cuid())
+  fromAirportId   String
+  toAirportId     String
+  searchCount     Int      @default(0)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
